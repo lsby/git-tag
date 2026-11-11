@@ -8,9 +8,8 @@ import {
   计算接口逻辑错误结果,
 } from '@lsby/net-core'
 import { Right } from '@lsby/ts-fp-data'
-import { randomUUID } from 'crypto'
 import { z } from 'zod'
-import { jwt插件, kysely插件 } from '../../../global/plugin'
+import { kysely插件 } from '../../../global/plugin'
 import { 检查登录 } from '../../../interface-logic/check/check-login-jwt'
 
 let 接口路径 = '/api/user/update-user-config' as const
@@ -18,16 +17,18 @@ let 接口方法 = 'post' as const
 
 let 接口逻辑实现 = 接口逻辑
   .空逻辑()
-  .绑定(new 检查登录([jwt插件.解析器, kysely插件], () => ({ 表名: 'user', id字段: 'id' })))
+  .绑定(检查登录)
   .绑定(
     接口逻辑.构造(
       [
         new JSON参数解析插件(
-          z.object({
-            theme: z.enum(['系统', '亮色', '暗色']),
-            clone_protocol: z.enum(['https', 'ssh']).optional(),
-            default_clone_path: z.string().optional(),
-          }),
+          z
+            .object({
+              theme: z.enum(['系统', '亮色', '暗色']),
+              clone_protocol: z.enum(['https', 'ssh']).optional(),
+              default_clone_path: z.string().optional(),
+            })
+            .strict(),
           {},
         ),
         kysely插件,
@@ -36,37 +37,17 @@ let 接口逻辑实现 = 接口逻辑
         let _log = 请求附加参数.log.extend(接口路径)
         await _log.info('[DEBUG-Backend] 收到更新配置参数: ', 参数.json)
 
-        let 已存在 = await 参数.kysely
+        let 更新结果 = await 参数.kysely
           .获得句柄()
-          .selectFrom('user_config')
-          .selectAll()
+          .updateTable('user_config')
+          .set({
+            theme: 参数.json.theme,
+            ...(参数.json.clone_protocol === undefined ? {} : { clone_protocol: 参数.json.clone_protocol }),
+            ...(参数.json.default_clone_path === undefined ? {} : { default_clone_path: 参数.json.default_clone_path }),
+          })
           .where('user_id', '=', 逻辑附加参数.userId)
-          .executeTakeFirst()
-
-        if (已存在 === undefined) {
-          await 参数.kysely
-            .获得句柄()
-            .insertInto('user_config')
-            .values({
-              id: randomUUID(),
-              user_id: 逻辑附加参数.userId,
-              theme: 参数.json.theme,
-              clone_protocol: 参数.json.clone_protocol ?? null,
-              default_clone_path: 参数.json.default_clone_path ?? null,
-            })
-            .execute()
-        } else {
-          await 参数.kysely
-            .获得句柄()
-            .updateTable('user_config')
-            .set({
-              theme: 参数.json.theme,
-              clone_protocol: 参数.json.clone_protocol ?? null,
-              default_clone_path: 参数.json.default_clone_path ?? null,
-            })
-            .where('user_id', '=', 逻辑附加参数.userId)
-            .execute()
-        }
+          .executeTakeFirstOrThrow()
+        if (更新结果.numUpdatedRows !== 1n) throw new Error('用户配置更新失败：配置不存在')
         return new Right({})
       },
     ),
@@ -77,6 +58,8 @@ type _接口逻辑错误返回 = 计算接口逻辑错误结果<typeof 接口逻
 type _接口逻辑正确返回 = 计算接口逻辑正确结果<typeof 接口逻辑实现>
 
 let 接口错误类型描述 = z.enum(['未登录', '输入参数错误'])
-let 接口正确类型描述 = z.object({})
+let 接口正确类型描述 = z.object({}).strip()
 
-export default new 接口(接口路径, 接口方法, 接口逻辑实现, new 常用接口返回器(接口错误类型描述, 接口正确类型描述))
+export default new 接口(接口路径, 接口方法, 接口逻辑实现, new 常用接口返回器(接口错误类型描述, 接口正确类型描述), {
+  浏览器支持: '纯前端',
+})

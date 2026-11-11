@@ -111,3 +111,9 @@
 ```
 
 **特点**：无论从“前端”还是从“工具”视角切入，均能通过对应的路径检索到目标仓库 `vue-cli`。每次选择标签后，系统都会重新计算当前筛选结果的层级关系并更新导航树。
+
+## 本地开发
+
+使用 `pnpm install` 安装依赖，使用 `pnpm run db:push:dev:web` 初始化开发数据库。在 VS Code 中运行“运行web开发套件”或“运行electron开发套件”任务。
+
+工程命令已统一到任务系统：`pnpm run task -- --list` 查看任务，`pnpm run tidy:all` 生成文件并检查代码，`pnpm run test:unit -- --all --no-coverage` 运行单元测试。框架开发约定见 [AGENTS.md](./AGENTS.md)。

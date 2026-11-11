@@ -1,4 +1,4 @@
-import { 环境变量 } from '../../../../global/env'
+import { 获得环境变量 } from '../../../../global/env/env'
 import { 组件基类 } from '../../../base/base'
 import { API管理器 } from '../../../global/manager/api-manager'
 import { 显示对话框, 显示确认对话框 } from '../../../global/manager/dialog-manager'
@@ -6,7 +6,7 @@ import { 主题管理器 } from '../../../global/manager/theme-manager'
 import { 成功提示 } from '../../../global/manager/toast-manager'
 import { 创建元素 } from '../../../global/tools/create-element'
 import { 主要按钮, 危险按钮, 普通按钮 } from '../../general/base/base-button'
-import { 表单, 表单组件基类, 表单项配置 } from '../../general/form/form'
+import { 表单, type 表单配置 } from '../../general/form/form'
 import { 复选框 } from '../../general/form/form-checkbox'
 import { 普通输入框 } from '../../general/form/form-input'
 import { 单选框组 } from '../../general/form/form-radio-group'
@@ -23,11 +23,11 @@ type 系统配置数据 = {
 type 用户配置数据 = {
   id: string
   theme: '系统' | '亮色' | '暗色'
-  clone_protocol?: 'https' | 'ssh'
-  default_clone_path?: string
+  clone_protocol: 'https' | 'ssh'
+  default_clone_path: string
 }
 
-class 目录选择输入框 extends 表单组件基类<{}, {}, string> {
+class 目录选择输入框 extends 组件基类<{}, {}> {
   private 输入框 = new 普通输入框({ 占位符: '例如 D:/Code' })
   public 设置值(值: string): void {
     this.输入框.设置值(值)
@@ -222,9 +222,9 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
             '【严重警告】此操作将清空数据库所有业务数据并恢复至初始状态，且不可逆！确认继续吗？',
           )
           if (确认 === true) {
-            if (环境变量.BUILD_TARGET === 'pure-frontend') {
+            if (获得环境变量().BUILD_TARGET === 'pure-frontend') {
               await API管理器.重置纯前端数据库()
-              API管理器.清除token()
+              await API管理器.清除token()
               await 显示对话框('本机数据库已彻底清除并重新初始化。请在登录页重设管理员密码后登录。')
               window.location.href = '/login.html'
               return
@@ -261,7 +261,7 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
   }
 
   private 创建系统配置表单(): 表单<系统配置数据> {
-    let 项列表: 表单项配置[] = [
+    let 项列表: 表单配置<系统配置数据>['项列表'] = [
       { 键: 'enable_register', 组件: new 复选框({ 标签: '启用注册' }), 宽度: 1 },
       { 键: 'enable_get_interface_type', 组件: new 复选框({ 标签: '启用获取接口类型' }), 宽度: 1 },
     ]
@@ -272,7 +272,7 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
   }
 
   private 创建用户配置表单(): 表单<用户配置数据> {
-    let 项列表: 表单项配置[] = [
+    let 项列表: 表单配置<用户配置数据>['项列表'] = [
       { 键: 'theme', 组件: new 单选框组({ 选项列表: ['系统', '亮色', '暗色'], 方向: '横', 标签: '主题' }), 宽度: 1 },
       {
         键: 'clone_protocol',

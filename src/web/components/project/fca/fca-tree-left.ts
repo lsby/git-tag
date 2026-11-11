@@ -444,7 +444,7 @@ export class FCA树左侧组件 extends 组件基类<发出事件类型, 监听�
       let 结果 = await this.API管理器.请求postJson并处理错误('/api/project/fca/get-full-lattice', {})
       let 查看器 = new FCA格图查看器()
       查看器.设置数据(结果)
-      await 显示模态框({ 标题: 'FCA 概念格图', 最大化: true }, 查看器)
+      显示模态框({ 标题: 'FCA 概念格图', 最大化: true }, 查看器)
     } catch (err) {
       console.error('获取格图数据失败:', err)
     }

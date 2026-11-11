@@ -11,7 +11,7 @@ import { Left, Right } from '@lsby/ts-fp-data'
 import crypto from 'node:crypto'
 import { domainToASCII } from 'node:url'
 import { z } from 'zod'
-import { jwt插件, kysely插件 } from '../../../../global/plugin'
+import { kysely插件 } from '../../../../global/plugin'
 import { 检查登录 } from '../../../../interface-logic/check/check-login-jwt'
 
 let 接口路径 = '/api/project/repo/update-tags' as const
@@ -19,7 +19,7 @@ let 接口方法 = 'post' as const
 
 let 接口逻辑实现 = 接口逻辑
   .空逻辑()
-  .绑定(new 检查登录([jwt插件.解析器, kysely插件], () => ({ 表名: 'user', id字段: 'id' })))
+  .绑定(检查登录)
   .绑定(
     接口逻辑.构造(
       [new JSON参数解析插件(z.object({ repoId: z.string(), tags: z.array(z.string()) }), {}), kysely插件],

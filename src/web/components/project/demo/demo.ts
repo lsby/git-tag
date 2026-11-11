@@ -87,7 +87,7 @@ export class 演示页面组件 extends 组件基类<发出事件类型, 监听�
       },
     })
     addItem.append(创建元素('div', { textContent: '加法测试' }))
-    addItem.append(new 演示加法组件({ a: '1', b: '2' }))
+    addItem.append(new 演示加法组件({ a: 1, b: 2 }))
     row2.append(addItem)
 
     // WS测试

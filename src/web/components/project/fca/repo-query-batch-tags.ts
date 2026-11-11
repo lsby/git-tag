@@ -341,7 +341,7 @@ export async function 展示批量修改标签弹窗(
   container.appendChild(addRow)
   container.appendChild(submitBtn)
 
-  await 显示模态框({ 标题: '批量修改标签', 可关闭: true, 宽度: '500px', 高度: 'auto' }, container)
+  显示模态框({ 标题: '批量修改标签', 可关闭: true, 宽度: '500px', 高度: 'auto' }, container)
   setTimeout(() => {
     input.聚焦()
   }, 100)

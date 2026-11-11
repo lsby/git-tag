@@ -3,6 +3,11 @@
 # =========================
 /node_modules
 /OCR-portable-python*
+/.env/*.decode
+/.project-config.key
+/.external-lfs/recovery/
+/.external-lfs/operation.lock
+/test/unit/unit-test.test.ts
 
 # =========================
 # 编译与打包产物
@@ -11,6 +16,7 @@
 /out
 /package
 /release
+/release-info.json
 /android
 
 # =========================
@@ -30,6 +36,7 @@
 # =========================
 /db/*
 /data/window-state.json
+/.setup-state.json
 
 # =========================
 # MAC
@@ -46,3 +53,9 @@
 # =========================
 /scripts/public/release-oss-aliyun-config.json
 
+
+# 临时文件与不需要打包的目录
+/tmp/
+*.docx
+*.pdf
+*.pptx

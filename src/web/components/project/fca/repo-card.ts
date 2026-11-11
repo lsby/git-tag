@@ -420,11 +420,8 @@ export class 仓库卡片组件 extends 组件基类<发出事件类型, 监听�
     }
 
     let addRow = 创建元素('div', { style: { display: 'flex', gap: '8px' } })
-    let input = new 普通输入框({
-      占位符: '输入标签 (支持逗号分隔多个)',
-      宿主样式: { flex: '1' },
-      回车处理函数: 添加标签逻辑,
-    })
+    let input = new 普通输入框({ 占位符: '输入标签 (支持逗号分隔多个)', 宿主样式: { flex: '1' } })
+    input.监听发出事件('回车', 添加标签逻辑)
     let addBtn = new 普通按钮({ 文本: '添加', 点击处理函数: 添加标签逻辑 })
     addRow.appendChild(input)
     addRow.appendChild(addBtn)
@@ -466,7 +463,7 @@ export class 仓库卡片组件 extends 组件基类<发出事件类型, 监听�
     container.appendChild(addRow)
     container.appendChild(submitBtn)
 
-    await 显示模态框({ 标题: '修改标签', 可关闭: true, 宽度: '500px' }, container)
+    显示模态框({ 标题: '修改标签', 可关闭: true, 宽度: '500px' }, container)
     setTimeout(() => {
       input.聚焦()
     }, 100)

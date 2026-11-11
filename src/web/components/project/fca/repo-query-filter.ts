@@ -30,22 +30,16 @@ export class 仓库查询过滤栏 {
     private 状态: 查询过滤状态,
     private 触发搜索: () => void,
   ) {
-    this.搜索输入框 = new 普通输入框({
-      占位符: '多个关键词用空格隔开',
-      元素样式: { flex: '1', minWidth: '150px' },
-      输入处理函数: (值): void => {
-        this.状态.keyword = 值
-        this.触发搜索()
-      },
+    this.搜索输入框 = new 普通输入框({ 占位符: '多个关键词用空格隔开', 元素样式: { flex: '1', minWidth: '150px' } })
+    this.搜索输入框.监听发出事件('输入', (事件): void => {
+      this.状态.keyword = 事件.detail
+      this.触发搜索()
     })
 
-    this.标签输入框 = new 普通输入框({
-      占位符: '多个标签值用空格隔开',
-      元素样式: { flex: '1', minWidth: '150px' },
-      输入处理函数: (值): void => {
-        this.状态.tagsString = 值
-        this.触发搜索()
-      },
+    this.标签输入框 = new 普通输入框({ 占位符: '多个标签值用空格隔开', 元素样式: { flex: '1', minWidth: '150px' } })
+    this.标签输入框.监听发出事件('输入', (事件): void => {
+      this.状态.tagsString = 事件.detail
+      this.触发搜索()
     })
 
     this.是否有标签下拉框 = new 普通下拉框({
@@ -55,11 +49,11 @@ export class 仓库查询过滤栏 {
         { 值: 'No', 文本: '否' },
       ],
       值: 'All',
-      变化处理函数: (值): void => {
-        this.状态.hasTags = 值 as 'All' | 'Yes' | 'No'
-        this.触发搜索()
-      },
       元素样式: { width: '80px' },
+    })
+    this.是否有标签下拉框.监听发出事件('变化', (事件): void => {
+      this.状态.hasTags = 事件.detail as 'All' | 'Yes' | 'No'
+      this.触发搜索()
     })
 
     this.公开私有筛选下拉框 = new 普通下拉框({
@@ -69,11 +63,11 @@ export class 仓库查询过滤栏 {
         { 值: 'Private', 文本: '私有' },
       ],
       值: 'All',
-      变化处理函数: (值): void => {
-        this.状态.visibility = 值 as 'All' | 'Public' | 'Private'
-        this.触发搜索()
-      },
       元素样式: { width: '80px' },
+    })
+    this.公开私有筛选下拉框.监听发出事件('变化', (事件): void => {
+      this.状态.visibility = 事件.detail as 'All' | 'Public' | 'Private'
+      this.触发搜索()
     })
 
     this.是否Fork下拉框 = new 普通下拉框({
@@ -83,11 +77,11 @@ export class 仓库查询过滤栏 {
         { 值: 'No', 文本: '否' },
       ],
       值: 'All',
-      变化处理函数: (值): void => {
-        this.状态.isFork = 值 as 'All' | 'Yes' | 'No'
-        this.触发搜索()
-      },
       元素样式: { width: '80px' },
+    })
+    this.是否Fork下拉框.监听发出事件('变化', (事件): void => {
+      this.状态.isFork = 事件.detail as 'All' | 'Yes' | 'No'
+      this.触发搜索()
     })
 
     this.排序下拉框 = new 普通下拉框({
@@ -97,11 +91,11 @@ export class 仓库查询过滤栏 {
         { 值: 'full_name', 文本: '仓库名' },
       ],
       值: 'updated_at',
-      变化处理函数: (值): void => {
-        this.状态.sort = 值 as 'updated_at' | 'full_name' | 'stars'
-        this.触发搜索()
-      },
       元素样式: { width: '150px' },
+    })
+    this.排序下拉框.监听发出事件('变化', (事件): void => {
+      this.状态.sort = 事件.detail as 'updated_at' | 'full_name' | 'stars'
+      this.触发搜索()
     })
 
     this.方向下拉框 = new 普通下拉框({
@@ -110,11 +104,11 @@ export class 仓库查询过滤栏 {
         { 值: 'asc', 文本: '升序' },
       ],
       值: 'desc',
-      变化处理函数: (值): void => {
-        this.状态.order = 值 as 'asc' | 'desc'
-        this.触发搜索()
-      },
       元素样式: { width: '100px' },
+    })
+    this.方向下拉框.监听发出事件('变化', (事件): void => {
+      this.状态.order = 事件.detail as 'asc' | 'desc'
+      this.触发搜索()
     })
 
     let 创建普通文字 = (text: string): HTMLElement => {

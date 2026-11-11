@@ -1,7 +1,6 @@
 import OSS from 'ali-oss'
 import { execFileSync } from 'child_process'
 import crypto from 'crypto'
-import { config as 加载环境文件 } from 'dotenv'
 import fs from 'fs'
 import path from 'path'
 import readline from 'readline/promises'
@@ -48,16 +47,27 @@ function 执行pnpm(参数: string[]): void {
   let 是否Windows = process.platform === 'win32'
   let 命令 = 是否Windows === true ? 'cmd.exe' : 'pnpm'
   let 完整参数 = 是否Windows === true ? ['/d', '/s', '/c', 'pnpm', ...参数] : 参数
-  execFileSync(命令, 完整参数, { cwd: 项目根目录, env: process.env, stdio: 'inherit' })
+  execFileSync(命令, 完整参数, { cwd: 项目根目录, env: process.env, stdio: ['ignore', 'inherit', 'inherit'] })
 }
 
 function 构建纯前端应用(云端目标目录: string): void {
   let 公共路径 = `/${云端目标目录}`
-  let 环境文件路径 = path.join(项目根目录, '.env/.env.production.pure-frontend')
-  let 加载结果 = 加载环境文件({ path: 环境文件路径, override: true })
-  if (加载结果.error !== undefined) throw 加载结果.error
   console.log(`正在构建纯前端模式，公共路径为 ${公共路径}`)
-  执行pnpm(['run', '_clean:web'])
+  执行pnpm([
+    'exec',
+    'parcel',
+    'build',
+    '--no-autoinstall',
+    '--no-cache',
+    '--no-source-maps',
+    '--no-content-hash',
+    '--no-scope-hoist',
+    '--dist-dir',
+    'dist/src/web/worker-assets',
+    '--public-url',
+    `${公共路径}worker-assets/`,
+    'src/web/pure-frontend/pure-frontend-api-worker.ts',
+  ])
   执行pnpm([
     'exec',
     'parcel',
@@ -151,6 +161,7 @@ function 计算变更(
 
 async function 请求确认(上传数量: number, 删除数量: number): Promise<boolean> {
   if (process.argv.includes('--yes') === true || process.argv.includes('-y') === true) return true
+  if (process.stdin.isTTY !== true) throw new Error('OSS 同步确认需要交互式终端，或明确传入 --yes')
   let 终端 = readline.createInterface({ input: process.stdin, output: process.stdout })
   try {
     let 回答 = await 终端.question(`将上传或更新 ${上传数量} 个文件，并删除 ${删除数量} 个云端文件。继续？(Y/n): `)
