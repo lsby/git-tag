@@ -29,6 +29,15 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: 写入项目配置密钥
+        shell: pwsh
+        env:
+          PROJECT_CONFIG_KEY_FILE: ${{ secrets.PROJECT_CONFIG_KEY_FILE }}
+        run: |
+          $encrypted = Select-String -Path .env/.env.production.electron -Pattern '^CONFIG_ENCRYPTION\s*=\s*true\s*$' -Quiet
+          if ($encrypted -and -not $env:PROJECT_CONFIG_KEY_FILE) { throw "加密环境文件缺少仓库 Secret PROJECT_CONFIG_KEY_FILE" }
+          if ($env:PROJECT_CONFIG_KEY_FILE) { Set-Content -Path .project-config.key -Value $env:PROJECT_CONFIG_KEY_FILE }
+
       # Windows 下使用 hoisted 布局，避免 Electron/Parcel 的深层 pnpm 路径问题。
       - name: 配置依赖布局
         shell: pwsh
@@ -44,7 +53,7 @@ jobs:
           New-Item -ItemType File -Force -Path db/prod-electron.db | Out-Null
 
       - name: 构建完整便携包
-        run: pnpm run public:electron -- --zip
+        run: pnpm run task -- public:electron -- --zip
 
       - name: 计算 Release 标签
         id: get_tag

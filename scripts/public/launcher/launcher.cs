@@ -124,7 +124,11 @@ namespace LsbyLauncher
             Application.SetCompatibleTextRenderingDefault(false);
 
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+#if SEA
+            string appPath = Path.Combine(baseDir, "lsby-git-tag.exe");
+#else
             string appPath = Path.Combine(baseDir, "app", "lsby-git-tag.exe");
+#endif
             string markerPath = Path.Combine(baseDir, "data", "update-in-progress");
 
             if (File.Exists(markerPath))
@@ -174,6 +178,9 @@ namespace LsbyLauncher
 
             // 3. 准备启动进程
             Environment.CurrentDirectory = baseDir;
+#if SEA
+            Environment.SetEnvironmentVariable("ENV_FILE_PATH", Path.Combine(baseDir, ".env", ".env.production.sea"));
+#else
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ENV_FILE_PATH")))
             {
                 string envDir = Path.Combine(baseDir, "app", ".env");
@@ -187,6 +194,7 @@ namespace LsbyLauncher
                     }
                 }
             }
+#endif
 
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DEBUG")))
             {
@@ -258,7 +266,7 @@ namespace LsbyLauncher
             {
                 ShowConsole();
                 WriteLog("\n[引导器错误] 启动失败: " + ex.Message);
-                WriteLog("确保 app/lsby-git-tag.exe 存在。");
+                WriteLog("确保主程序存在：" + appPath);
                 WriteLog("按任意键关闭...");
                 if (isConsoleVisible)
                 {

@@ -36,6 +36,15 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Prepare project configuration key
+        env:
+          PROJECT_CONFIG_KEY_FILE: ${{ secrets.PROJECT_CONFIG_KEY_FILE }}
+        run: |
+          if grep -Eq '^CONFIG_ENCRYPTION[[:space:]]*=[[:space:]]*true[[:space:]]*$' .env/.env.production.pure-frontend && [ -z "$PROJECT_CONFIG_KEY_FILE" ]; then
+            echo "加密环境文件缺少仓库 Secret PROJECT_CONFIG_KEY_FILE" && exit 1
+          fi
+          if [ -n "$PROJECT_CONFIG_KEY_FILE" ]; then printf '%s\n' "$PROJECT_CONFIG_KEY_FILE" > .project-config.key; fi
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -46,10 +55,10 @@ jobs:
         run: pnpm exec eslint .
 
       - name: Check types
-        run: pnpm run _check:type
+        run: pnpm run task -- check:type
 
       - name: Build pure frontend application
-        run: pnpm run public:oss:aliyun -- --build-only=${{ github.event.repository.name }}
+        run: pnpm run task -- public:oss:aliyun -- --build-only=${{ github.event.repository.name }}
 
       - name: Deploy to GitHub Pages
         if: github.event_name != 'pull_request'

@@ -191,24 +191,20 @@ async function 执行构建(): Promise<void> {
       // 生成 start.exe (C# 引导器)
       let cscPath = 寻找内置Csc编译器()
       let launcher源文件 = path.join(__当前目录名, 'launcher', 'launcher.cs')
-      let runExe路径 = path.join(发布目录, 'lsby-git-tag.exe')
+      let runExe路径 = path.join(发布目录, 'start.exe')
 
       if (cscPath === null || fs.existsSync(cscPath) === false) {
-        console.warn(`⚠️ 未找到 C# 编译器，跳过 lsby-git-tag.exe 的编译。`)
+        throw new Error('未找到 C# 编译器，无法编译 SEA 引导器 start.exe')
       } else if (fs.existsSync(launcher源文件) === false) {
-        console.warn(`⚠️ 未找到引导器源码: ${launcher源文件}，跳过 lsby-git-tag.exe 的编译。`)
+        throw new Error(`未找到引导器源码: ${launcher源文件}，无法编译 SEA 引导器 start.exe`)
       } else {
-        console.log('✅ 正在编译引导器 lsby-git-tag.exe ...')
-        try {
-          // 使用 Windows GUI 子系统，默认只显示托盘图标；控制台由引导器按需创建
-          execSync(
-            `"${cscPath}" /nologo /target:winexe /out:"${runExe路径}" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "${launcher源文件}"`,
-            { stdio: ['ignore', 'inherit', 'inherit'] },
-          )
-          console.log(`✅ 已生成 ${runExe路径}`)
-        } catch (error) {
-          console.error(`❌ 引导器 run.exe 编译失败:`, error)
-        }
+        console.log('✅ 正在编译 SEA 引导器 start.exe ...')
+        // 使用 Windows GUI 子系统，默认只显示托盘图标；控制台由引导器按需创建
+        execSync(
+          `"${cscPath}" /nologo /target:winexe /define:SEA /out:"${runExe路径}" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "${launcher源文件}"`,
+          { stdio: ['ignore', 'inherit', 'inherit'] },
+        )
+        console.log(`✅ 已生成 ${runExe路径}`)
       }
     } else {
       let 启动脚本内容 = [
