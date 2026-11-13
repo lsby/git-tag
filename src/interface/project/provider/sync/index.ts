@@ -42,6 +42,7 @@ let 接口逻辑实现 = 接口逻辑
           .selectFrom('git_provider_config')
           .where('id', '=', 参数.json.providerId)
           .where('user_id', '=', userId)
+          .where('provider_type', '=', 'GitHub')
           .selectAll()
           .executeTakeFirst()
         if (config === undefined) {
@@ -80,11 +81,8 @@ let 接口逻辑实现 = 接口逻辑
             await _log.error('GitHub API 错误:', await res.text())
             return new Left('请求 GitHub API 失败，请检查 Token 是否有效' as const)
           }
-          let data = (await res.json()) as unknown
-          if (Array.isArray(data) === false) break
-          if (data.length === 0) break
-
-          let parsedData = z.array(RepoSchema).parse(data)
+          let parsedData = z.array(RepoSchema).parse(await res.json())
+          if (parsedData.length === 0) break
           for (let item of parsedData) {
             allRepos.push(item)
           }

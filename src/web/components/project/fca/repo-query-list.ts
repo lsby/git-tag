@@ -1,6 +1,7 @@
 import { 组件基类 } from '../../../base/base'
 import { API管理器 } from '../../../global/manager/api-manager'
 import { 显示确认对话框 } from '../../../global/manager/dialog-manager'
+import { 浮层管理器 } from '../../../global/manager/overlay-manager'
 import { 创建元素 } from '../../../global/tools/create-element'
 import { 仓库卡片数据, 仓库卡片组件 } from './repo-card'
 import { 展示批量修改标签弹窗 } from './repo-query-batch-tags'
@@ -106,9 +107,21 @@ export class 仓库查询列表组件 extends 组件基类<发出事件类型, �
     // 确保当前组件已连接到 DOM 且可见
     if (!this.isConnected || this.获得宿主样式().display === 'none') return
 
-    // 如果在一个输入框里，不要拦截，让其保留原有的全选行为
-    let target = e.target as HTMLElement | null
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return
+    if (e.defaultPrevented === true || 浮层管理器.是否有浮层() === true) return
+
+    // Shadow DOM 会重定向 target，需要沿原始事件路径识别输入控件。
+    if (
+      e
+        .composedPath()
+        .some(
+          (元素): boolean =>
+            元素 instanceof HTMLInputElement ||
+            元素 instanceof HTMLTextAreaElement ||
+            元素 instanceof HTMLSelectElement ||
+            (元素 instanceof HTMLElement && 元素.isContentEditable === true),
+        ) === true
+    )
+      return
 
     if (e.ctrlKey && e.key.toLowerCase() === 'a') {
       e.preventDefault()
@@ -221,6 +234,7 @@ export class 仓库查询列表组件 extends 组件基类<发出事件类型, �
       }
     }
 
+    window.dispatchEvent(new CustomEvent('fca-tree-should-refresh'))
     if (this.当前显示的卡片数据.length === 0) {
       this.列表容器.innerHTML = '<div style="color: var(--次要文字颜色); text-align: center;">暂无匹配仓库</div>'
     }
@@ -404,16 +418,13 @@ export class 仓库查询列表组件 extends 组件基类<发出事件类型, �
         this.处理卡片点击(detail.repoId, detail.ctrlKey, detail.shiftKey)
       })
 
-      card.addEventListener('右键点击卡片', (e: Event) => {
-        let detail = (e as CustomEvent<{ repoId: string; clientX: number; clientY: number }>).detail
-
-        if (!this.选中的仓库IDs.has(detail.repoId)) {
+      card.监听发出事件('请求仓库菜单', ({ detail }): void => {
+        if (this.选中的仓库IDs.has(detail.repoId) === false) {
           this.选中的仓库IDs.clear()
           this.选中的仓库IDs.add(detail.repoId)
           this.上次点击的仓库ID = detail.repoId
           this.更新卡片选中样式()
         }
-
         this.右键菜单.显示(detail.clientX, detail.clientY)
       })
 

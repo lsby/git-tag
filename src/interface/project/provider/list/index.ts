@@ -27,6 +27,7 @@ let 接口逻辑实现 = 接口逻辑
         .selectFrom('git_provider_config')
         .selectAll()
         .where('user_id', '=', 逻辑附加参数.userId)
+        .where('provider_type', '=', 'GitHub')
         .execute()
 
       return new Right({ providers: 结果.map((row) => ({ id: row.id, providerType: row.provider_type })) })

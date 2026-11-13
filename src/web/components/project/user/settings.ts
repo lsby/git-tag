@@ -175,13 +175,13 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
     })
 
     let 屏蔽配置标题 = 创建元素('h2', {
-      textContent: '屏蔽配置',
+      textContent: '隐藏仓库',
       style: { margin: '0', fontSize: '18px', color: 'var(--文字颜色)', fontWeight: 'bold' },
     })
     屏蔽头部容器.appendChild(屏蔽配置标题)
 
     let 管理屏蔽按钮 = new 主要按钮({
-      文本: '管理屏蔽列表',
+      文本: '管理隐藏列表',
       点击处理函数: async (): Promise<void> => {
         await this.显示管理屏蔽列表对话框()
       },
@@ -345,7 +345,7 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
       },
     })
 
-    let 标题 = 创建元素('h3', { textContent: '管理屏蔽列表', style: { margin: '0', color: 'var(--文字颜色)' } })
+    let 标题 = 创建元素('h3', { textContent: '管理隐藏列表', style: { margin: '0', color: 'var(--文字颜色)' } })
     对话框.appendChild(标题)
 
     let 列表容器 = 创建元素('div', {
@@ -361,7 +361,7 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
         if (列表.length === 0) {
           列表容器.appendChild(
             创建元素('div', {
-              textContent: '暂无屏蔽的仓库',
+              textContent: '暂无隐藏的仓库',
               style: { color: 'var(--次要文字颜色)', textAlign: 'center', padding: '20px 0' },
             }),
           )
@@ -386,11 +386,11 @@ export class 用户设置组件 extends 组件基类<设置事件, 监听设置�
           })
 
           let 取消按钮 = new 普通按钮({
-            文本: '取消屏蔽',
+            文本: '取消隐藏',
             点击处理函数: async (): Promise<void> => {
               let 取消结果 = await API管理器.请求postJson('/api/project/repo/unignore', { fullName: item.fullName })
               if (取消结果.status === 'success') {
-                成功提示('已取消屏蔽')
+                成功提示('已取消隐藏')
                 await 刷新列表()
               }
             },

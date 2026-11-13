@@ -12,53 +12,70 @@ let 接口逻辑实现 = 接口逻辑
   .绑定(检查登录)
   .绑定(
     接口逻辑.构造(
-      [new JSON参数解析插件(z.object({ id: z.string(), deleteRemote: z.boolean().optional() }), {}), kysely插件],
+      [
+        new JSON参数解析插件(
+          z.object({ id: z.string(), deleteRemote: z.boolean(), confirmationFullName: z.string().optional() }),
+          {},
+        ),
+        kysely插件,
+      ],
       async (参数, 逻辑附加参数, 请求附加参数) => {
         let _log = 请求附加参数.log.extend(接口路径)
-        let userId = 逻辑附加参数.userId
-        let db = 参数.kysely.获得句柄()
+        let 用户id = 逻辑附加参数.userId
+        let 数据库 = 参数.kysely.获得句柄()
+        let 仓库 = await 数据库
+          .selectFrom('git_repo')
+          .where('id', '=', 参数.json.id)
+          .where('user_id', '=', 用户id)
+          .selectAll()
+          .executeTakeFirst()
+        if (仓库 === undefined) return new Left('仓库不存在' as const)
 
         if (参数.json.deleteRemote === true) {
-          let repo = await db
-            .selectFrom('git_repo')
-            .where('id', '=', 参数.json.id)
-            .where('user_id', '=', userId)
+          if (参数.json.confirmationFullName !== 仓库.full_name) return new Left('确认的仓库名称不匹配' as const)
+          let 配置 = await 数据库
+            .selectFrom('git_provider_config')
+            .where('id', '=', 仓库.provider_id)
+            .where('user_id', '=', 用户id)
+            .where('provider_type', '=', 'GitHub')
             .selectAll()
             .executeTakeFirst()
-          if (repo !== undefined) {
-            let config = await db
-              .selectFrom('git_provider_config')
-              .where('id', '=', repo.provider_id)
-              .where('user_id', '=', userId)
-              .selectAll()
-              .executeTakeFirst()
-            if (config !== undefined) {
-              let token = config.token
-              let url = `https://api.github.com/repos/${repo.full_name}`
-              let res = await fetch(url, {
-                method: 'DELETE',
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                  Accept: 'application/vnd.github+json',
-                  'X-GitHub-Api-Version': '2022-11-28',
-                },
-              })
-              if (res.status !== 204 && res.status !== 404) {
-                let errorText = await res.text()
-                await _log.error('GitHub API 删除失败:', errorText)
-                return new Left('删除远程仓库失败，请检查 Token 是否具有 delete_repo 权限' as const)
-              }
-            }
+          if (配置 === undefined) return new Left('服务商配置不存在' as const)
+          let 名称部分 = 仓库.full_name.split('/')
+          let 所有者 = 名称部分[0]
+          let 名称 = 名称部分[1]
+          if (名称部分.length !== 2 || 所有者 === undefined || 所有者 === '' || 名称 === undefined || 名称 === '') {
+            throw new Error('仓库完整名称无效')
+          }
+          let 响应 = await fetch(
+            `https://api.github.com/repos/${encodeURIComponent(所有者)}/${encodeURIComponent(名称)}`,
+            {
+              method: 'DELETE',
+              headers: {
+                Authorization: `Bearer ${配置.token}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28',
+              },
+            },
+          )
+          if (响应.status !== 204) {
+            await _log.error('GitHub API 删除失败:', await 响应.text())
+            return new Left('删除远程仓库失败，请检查 Token 是否具有 delete_repo 权限' as const)
           }
         }
-
-        await db.deleteFrom('git_repo').where('id', '=', 参数.json.id).where('user_id', '=', userId).execute()
-
+        await 数据库.deleteFrom('git_repo').where('id', '=', 参数.json.id).where('user_id', '=', 用户id).execute()
         return new Right({ success: true })
       },
     ),
   )
 
-let 接口错误类型描述 = z.enum(['未登录', '用户不存在', '删除远程仓库失败，请检查 Token 是否具有 delete_repo 权限'])
+let 接口错误类型描述 = z.enum([
+  '未登录',
+  '用户不存在',
+  '仓库不存在',
+  '服务商配置不存在',
+  '确认的仓库名称不匹配',
+  '删除远程仓库失败，请检查 Token 是否具有 delete_repo 权限',
+])
 let 接口正确类型描述 = z.object({ success: z.boolean() })
 export default new 接口(接口路径, 接口方法, 接口逻辑实现, new 常用接口返回器(接口错误类型描述, 接口正确类型描述))

@@ -10,7 +10,7 @@ type 发出事件类型 = {
   点击添加标签: { repoId: string; currentTags: string[] }
   点击标签: { tag: string }
   点击卡片: { repoId: string; ctrlKey: boolean; shiftKey: boolean }
-  右键点击卡片: { repoId: string; clientX: number; clientY: number }
+  请求仓库菜单: { repoId: string; clientX: number; clientY: number }
 }
 type 监听事件类型 = {}
 
@@ -177,7 +177,29 @@ export class 仓库卡片组件 extends 组件基类<发出事件类型, 监听�
     标题h4.appendChild(this.公开私有徽章)
     标题h4.appendChild(this.分支徽章)
 
-    顶栏.appendChild(标题h4)
+    let 更多按钮 = 创建元素('button', {
+      type: 'button',
+      textContent: '更多',
+      title: '仓库操作',
+      style: {
+        marginLeft: 'auto',
+        flexShrink: '0',
+        padding: '6px 12px',
+        cursor: 'pointer',
+        color: 'var(--文字颜色)',
+        background: 'var(--次要背景颜色)',
+        border: '1px solid var(--边框颜色)',
+        borderRadius: 'var(--圆角-中)',
+      },
+      onclick: (事件): void => {
+        事件.stopPropagation()
+        if (this.当前数据 === null) return
+        let 位置 = 更多按钮.getBoundingClientRect()
+        this.派发事件('请求仓库菜单', { repoId: this.当前数据.id, clientX: 位置.left, clientY: 位置.bottom })
+      },
+    })
+    更多按钮.setAttribute('aria-haspopup', 'menu')
+    顶栏.append(标题h4, 更多按钮)
 
     this.语言容器.appendChild(this.语言颜色圆点)
     this.语言容器.appendChild(this.语言文本)
@@ -216,7 +238,7 @@ export class 仓库卡片组件 extends 组件基类<发出事件类型, 监听�
         }
         e.preventDefault()
         if (this.当前数据 !== null) {
-          this.派发事件('右键点击卡片', { repoId: this.当前数据.id, clientX: e.clientX, clientY: e.clientY })
+          this.派发事件('请求仓库菜单', { repoId: this.当前数据.id, clientX: e.clientX, clientY: e.clientY })
         }
       },
     })

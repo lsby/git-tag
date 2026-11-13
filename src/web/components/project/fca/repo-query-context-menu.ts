@@ -1,8 +1,10 @@
 import { API管理器 } from '../../../global/manager/api-manager'
-import { 显示删除确认对话框, 显示确认对话框, 显示输入对话框 } from '../../../global/manager/dialog-manager'
+import { 显示确认对话框 } from '../../../global/manager/dialog-manager'
 import { 成功提示 } from '../../../global/manager/toast-manager'
 import { 创建元素 } from '../../../global/tools/create-element'
 import { 仓库卡片数据 } from './repo-card'
+import { 显示仓库删除确认 } from './repo-delete-dialog'
+import { 展示编辑仓库弹窗 } from './repo-edit-dialog'
 
 export class 仓库查询右键菜单 {
   private 菜单元素 = 创建元素('div', {
@@ -16,6 +18,8 @@ export class 仓库查询右键菜单 {
       boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
       zIndex: '1000',
       minWidth: '150px',
+      maxHeight: 'calc(100vh - 16px)',
+      overflowY: 'auto',
     },
   })
 
@@ -58,10 +62,10 @@ export class 仓库查询右键菜单 {
 
     let rect = this.菜单元素.getBoundingClientRect()
     if (clientX + rect.width > window.innerWidth) {
-      this.菜单元素.style.left = `${window.innerWidth - rect.width}px`
+      this.菜单元素.style.left = `${Math.max(8, window.innerWidth - rect.width)}px`
     }
     if (clientY + rect.height > window.innerHeight) {
-      this.菜单元素.style.top = `${window.innerHeight - rect.height}px`
+      this.菜单元素.style.top = `${Math.max(8, window.innerHeight - rect.height)}px`
     }
   }
 
@@ -86,7 +90,7 @@ export class 仓库查询右键菜单 {
   private 更新内容(): void {
     this.菜单元素.innerHTML = ''
 
-    let 选中的IDs = this.获取选中的IDs()
+    let 选中的IDs = new Set(this.获取选中的IDs())
     let 选中的数量 = 选中的IDs.size
     if (选中的数量 === 0) return
 
@@ -309,42 +313,11 @@ export class 仓库查询右键菜单 {
     // 分组 3: 编辑操作
     if (选中的数量 === 1 && 当前仓库 !== undefined) {
       let _当前仓库 = 当前仓库
-      let 编辑名称 = this.创建菜单项('编辑名称', async () => {
-        let 新名称 = await 显示输入对话框(
-          '请输入新的仓库名称',
-          _当前仓库.fullName,
-          undefined,
-          '我已知晓此操作会同步修改远程仓库名称, 这会导致url变化',
-        )
-        if (新名称 !== null && 新名称 !== _当前仓库.fullName) {
-          await API管理器.请求postJson并处理错误('/api/project/repo/update-info', {
-            id: _当前仓库.id,
-            full_name: 新名称,
-          })
-          let 旧名称 = _当前仓库.fullName
-          _当前仓库.fullName = 新名称
-          if (_当前仓库.url.endsWith(旧名称)) {
-            _当前仓库.url = _当前仓库.url.substring(0, _当前仓库.url.length - 旧名称.length) + 新名称
-          }
-          成功提示('名称已更新')
-          this.回调.重绘卡片(_当前仓库)
-        }
-      })
-      this.菜单元素.appendChild(编辑名称)
-
-      let 编辑简介 = this.创建菜单项('编辑简介', async () => {
-        let 新简介 = await 显示输入对话框('请输入新的仓库简介', _当前仓库.description)
-        if (新简介 !== null && 新简介 !== _当前仓库.description) {
-          await API管理器.请求postJson并处理错误('/api/project/repo/update-info', {
-            id: _当前仓库.id,
-            description: 新简介,
-          })
-          _当前仓库.description = 新简介
-          成功提示('简介已更新')
-          this.回调.重绘卡片(_当前仓库)
-        }
-      })
-      this.菜单元素.appendChild(编辑简介)
+      this.菜单元素.appendChild(
+        this.创建菜单项('编辑仓库', () => {
+          展示编辑仓库弹窗(_当前仓库, this.回调.重绘卡片)
+        }),
+      )
 
       let 设置公有私有 = this.创建菜单项(_当前仓库.isPrivate ? '设为公开' : '设为私有', async () => {
         let 确认 = await 显示确认对话框(
@@ -352,11 +325,11 @@ export class 仓库查询右键菜单 {
         )
         if (确认) {
           let 新状态 = !_当前仓库.isPrivate
-          await API管理器.请求postJson并处理错误('/api/project/repo/update-info', {
+          let 结果 = await API管理器.请求postJson并处理错误('/api/project/repo/update-info', {
             id: _当前仓库.id,
             is_private: 新状态,
           })
-          _当前仓库.isPrivate = 新状态
+          _当前仓库.isPrivate = 结果.private
           成功提示(`已设置为${新状态 ? '私有' : '公开'}`)
           this.回调.根据筛选条件移除或重绘卡片(_当前仓库)
         }
@@ -381,14 +354,14 @@ export class 仓库查询右键菜单 {
 
     // 分组 5: 危险操作
     let 屏蔽 = this.创建菜单项(
-      '屏蔽',
+      '隐藏仓库',
       async () => {
-        let 确认 = await 显示确认对话框(`确定要屏蔽选中的 ${选中的数量} 个仓库吗？\n屏蔽后不再显示，且同步时会跳过。`)
+        let 确认 = await 显示确认对话框(`确定要隐藏选中的 ${选中的数量} 个仓库吗？\n隐藏后不再显示，且同步时会跳过。`)
         if (确认) {
           let ids = Array.from(选中的IDs)
           try {
             await API管理器.请求postJson并处理错误('/api/project/repo/ignore', { ids })
-            成功提示('屏蔽成功')
+            成功提示('仓库已隐藏')
             this.回调.从界面移除卡片(ids)
             this.回调.清空选中()
           } catch (_e) {
@@ -403,7 +376,7 @@ export class 仓库查询右键菜单 {
     let 删除 = this.创建菜单项(
       '删除',
       async () => {
-        let 结果 = await 显示删除确认对话框(`确定要删除选中的 ${选中的数量} 个仓库吗？\n删除后不可恢复。`)
+        let 结果 = await 显示仓库删除确认(选中的数量, 当前仓库?.fullName)
         if (结果.确认) {
           let 有失败 = false
           let 成功的IDs: string[] = []
@@ -412,6 +385,7 @@ export class 仓库查询右键菜单 {
               await API管理器.请求postJson并处理错误('/api/project/repo/delete', {
                 id,
                 deleteRemote: 结果.同步删除远程,
+                confirmationFullName: 结果.同步删除远程 === true ? 当前仓库?.fullName : undefined,
               })
               成功的IDs.push(id)
             } catch (_e) {

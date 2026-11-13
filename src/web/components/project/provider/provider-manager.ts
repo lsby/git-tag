@@ -32,13 +32,13 @@ export class 服务商管理组件 extends 组件基类<发出事件类型, 监�
     this.获得宿主样式().overflowY = 'auto'
 
     let 标题 = 创建元素('h2', {
-      textContent: '已配置的服务商',
+      textContent: '已配置的 GitHub 账号',
       style: { marginTop: '0', marginBottom: '20px', color: 'var(--文本颜色)' },
     })
 
     // 表单区
     let 表单标题 = 创建元素('h2', {
-      textContent: '添加 / 编辑服务商',
+      textContent: '添加 / 编辑 GitHub 账号',
       style: {
         marginBottom: '20px',
         color: 'var(--文本颜色)',
@@ -61,16 +61,17 @@ export class 服务商管理组件 extends 组件基类<发出事件类型, 监�
       },
     })
 
-    // 服务商类型
     let 类型行 = 创建元素('div')
-    类型行.innerHTML = `<label style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: bold; color: var(--次要文字颜色); font-size: 14px;">
-        <span>服务商类型</span>
-        <a href="https://github.com/settings/tokens" target="_blank" style="color: var(--主色调); text-decoration: none; font-size: 13px; font-weight: normal;">获取 Token ↗</a>
-      </label>
-      <select style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--边框颜色); background: var(--输入框背景); color: var(--文本颜色); font-size: 14px; outline: none;">
-        <option value="GitHub">GitHub</option>
-      </select>
-    `
+    类型行.append(
+      创建元素('p', { textContent: '仅支持 GitHub，只同步当前账号自己拥有的仓库。' }),
+      创建元素('a', {
+        href: 'https://github.com/settings/tokens',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        textContent: '获取 GitHub Token',
+        style: { color: 'var(--主色调)' },
+      }),
+    )
 
     // Token
     let token行 = 创建元素('div')
@@ -139,7 +140,7 @@ export class 服务商管理组件 extends 组件基类<发出事件类型, 监�
       this.已配置列表 = res.providers
       if (this.已配置列表.length === 0) {
         let 空提示 = 创建元素('div', {
-          textContent: '暂无配置的服务商。',
+          textContent: '暂无配置的 GitHub 账号。',
           style: { color: 'var(--次要文字颜色)', fontSize: '14px', padding: '20px 0' },
         })
         this.列表容器.append(空提示)
@@ -220,7 +221,7 @@ export class 服务商管理组件 extends 组件基类<发出事件类型, 监�
 
           void 显示模态框({ 标题: '同步进度', 可关闭: true, 宽度: '70vw', 高度: '60vh' }, 日志容器)
 
-          同步日志.添加日志('=== 开始同步服务商数据 ===')
+          同步日志.添加日志('=== 开始同步 GitHub 仓库 ===')
 
           let res = await this.API管理器.请求postJson并处理错误(
             '/api/project/provider/sync',
