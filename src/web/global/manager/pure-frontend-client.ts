@@ -20,12 +20,10 @@ let 纯前端数据库锁名称 = `${项目标识}-pure-frontend-database`
 
 function 获得纯前端Worker(): Worker {
   if (纯前端Worker === undefined) {
-    let 模块脚本 = Array.from(document.scripts).find(
-      (脚本): boolean => 脚本.hasAttribute('data-page-entry') && 脚本.type === 'module' && 脚本.src !== '',
-    )
-    if (模块脚本 === undefined) throw new Error('未找到页面模块脚本，无法定位纯前端 Worker')
-    let WorkerURL = new URL('worker-assets/pure-frontend-api-worker.js', 模块脚本.src)
-    let 当前Worker = new Worker(WorkerURL, { type: 'module', name: `${项目标识}-pure-frontend-sqlite` })
+    let 当前Worker = new Worker(new URL('../../pure-frontend/pure-frontend-api-worker.ts', import.meta.url), {
+      type: 'module',
+      name: `${项目标识}-pure-frontend-sqlite`,
+    })
     纯前端Worker = 当前Worker
     当前Worker.addEventListener('message', (event: MessageEvent<纯前端Worker响应>) => {
       let 等待项 = 纯前端等待请求.get(event.data.id)

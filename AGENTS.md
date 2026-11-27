@@ -222,6 +222,9 @@
 
 ### 部署与发布追溯
 
+- **纯前端网站发布**:
+  - 支持将纯前端应用部署到阿里云 OSS 和 GitHub Pages；发布流程、环境配置与同步机制见 [纯前端网站发布指南](doc/framework/oss-publishing.md)。
+
 - **发布产物源码追溯与 Docker 远程部署**:
   - 关于发布任务中 Git 状态拦截、Docker 自动化安全部署机制、以及手动运维流程（如数据库迁移冲突处理），请参见 [doc/framework/deploy-and-release.md](doc/framework/deploy-and-release.md)。
   - 若需执行部署或遇到远程发布问题，**必须**优先参考上述部署指南。
@@ -241,3 +244,5 @@
 - 普通源码修改优先运行 `npm run tidy:all`, 它会自动生成派生文件、自动修复代码格式与可自愈的 ESLint 规则, 并执行静态检查; 需要严格只读检查时可运行 `npm run check:all`
 - 修改派生文件的源头定义后, 优先运行 `npm run tidy:all`, 并确认生成结果已同步更新
 - 修改数据库 Schema 时使用本文件规定的迁移任务, 并检查生成的 migration 与数据库类型
+
+- 移动端需求测试的通用文件清单与项目适配边界见 [移动测试说明](doc/framework/mobile-testing.md)。共有文件两仓库必须保持相同路径和字节内容；项目移动配置、应用构建和业务初始化不得写入通用文件。

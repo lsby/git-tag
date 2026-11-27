@@ -1,89 +1,26 @@
 import OSS from 'ali-oss'
-import { execFileSync } from 'child_process'
 import crypto from 'crypto'
+import dotenv from 'dotenv'
 import fs from 'fs'
 import path from 'path'
-import readline from 'readline/promises'
-import { fileURLToPath } from 'url'
 import { z } from 'zod'
+import { 读取环境文件明文 } from '../setup/env-crypto-core.mjs'
+import { 构建网站, 获取网站文件, 验证网站产物 } from './web-build'
+import { 报告网站发布错误, 校验发布参数, 网站发布错误, 网站项目根目录, 获取平台配置, 读取网站配置 } from './web-config'
 
-let __当前文件名 = fileURLToPath(import.meta.url)
-let __当前目录名 = path.dirname(__当前文件名)
-let 项目根目录 = path.resolve(__当前目录名, '../../')
-let 本地同步目录 = path.join(项目根目录, 'dist/src/web')
-let 配置文件路径 = path.join(__当前目录名, 'release-oss-aliyun-config.json')
-
-let 目标目录校验器 = z
-  .string()
-  .min(1)
-  .regex(/^\/?[\w/-]+\/?$/, '云端目标目录只能包含字母、数字、下划线、短横线和斜杠')
-
-let 配置校验器 = z.object({
-  region: z.string().min(1),
-  accessKeyId: z.string().min(1),
-  accessKeySecret: z.string().min(1),
-  bucket: z.string().min(1),
-  云端目标目录: 目标目录校验器,
-})
-type 配置类型 = z.infer<typeof 配置校验器>
+let 本地同步目录 = ''
+let 配置校验器 = z
+  .object({
+    CONFIG_ENCRYPTION: z.literal('false'),
+    OSS_REGION: z.string().min(1),
+    OSS_ACCESS_KEY_ID: z.string().min(1),
+    OSS_ACCESS_KEY_SECRET: z.string().min(1),
+    OSS_BUCKET: z.string().min(1),
+    OSS_PREFIX: z.string().regex(/^(?:[a-z0-9_-]+\/)*$/u),
+    OSS_ROOT_ALLOWED_DIRECTORIES: z.string().regex(/^(?:[a-z0-9_-]+(?:,[a-z0-9_-]+)*)?$/u),
+  })
+  .strict()
 type 上传任务 = { 本地绝对路径: string; 云端键: string }
-
-function 读取配置(): 配置类型 {
-  if (fs.existsSync(配置文件路径) === false) {
-    throw new Error(
-      `缺少 OSS 配置文件。请复制 release-oss-aliyun-config.example.json 为 ${path.basename(配置文件路径)} 后填写。`,
-    )
-  }
-  return 配置校验器.parse(JSON.parse(fs.readFileSync(配置文件路径, 'utf-8')))
-}
-
-function 标准化目标目录(目录: string): string {
-  let 结果 = 目录.replace(/^\/+|\/+$/g, '')
-  if (结果 === '') throw new Error('为避免误删整个 Bucket，云端目标目录不能是根目录')
-  return `${结果}/`
-}
-
-function 执行pnpm(参数: string[]): void {
-  let 是否Windows = process.platform === 'win32'
-  let 命令 = 是否Windows === true ? 'cmd.exe' : 'pnpm'
-  let 完整参数 = 是否Windows === true ? ['/d', '/s', '/c', 'pnpm', ...参数] : 参数
-  execFileSync(命令, 完整参数, { cwd: 项目根目录, env: process.env, stdio: ['ignore', 'inherit', 'inherit'] })
-}
-
-function 构建纯前端应用(云端目标目录: string): void {
-  let 公共路径 = `/${云端目标目录}`
-  console.log(`正在构建纯前端模式，公共路径为 ${公共路径}`)
-  执行pnpm([
-    'exec',
-    'parcel',
-    'build',
-    '--no-autoinstall',
-    '--no-cache',
-    '--no-source-maps',
-    '--no-content-hash',
-    '--no-scope-hoist',
-    '--dist-dir',
-    'dist/src/web/worker-assets',
-    '--public-url',
-    `${公共路径}worker-assets/`,
-    'src/web/pure-frontend/pure-frontend-api-worker.ts',
-  ])
-  执行pnpm([
-    'exec',
-    'parcel',
-    'build',
-    '--no-autoinstall',
-    '--no-cache',
-    '--no-source-maps',
-    '--no-scope-hoist',
-    '--dist-dir',
-    'dist/src/web',
-    '--public-url',
-    公共路径,
-    'src/web/page/**/*.html',
-  ])
-  if (fs.existsSync(本地同步目录) === false) throw new Error(`构建产物不存在: ${本地同步目录}`)
-}
 
 function 获取MIME类型(文件路径: string): string {
   let 映射: Record<string, string> = {
@@ -104,16 +41,6 @@ function 获取MIME类型(文件路径: string): string {
     '.woff2': 'font/woff2',
   }
   return 映射[path.extname(文件路径).toLowerCase()] ?? 'application/octet-stream'
-}
-
-function 递归获取文件(目录: string): string[] {
-  let 结果: string[] = []
-  for (let 项 of fs.readdirSync(目录, { withFileTypes: true })) {
-    let 绝对路径 = path.join(目录, 项.name)
-    if (项.isDirectory() === true) 结果.push(...递归获取文件(绝对路径))
-    else if (项.isFile() === true) 结果.push(绝对路径)
-  }
-  return 结果
 }
 
 function 计算MD5(文件路径: string): string {
@@ -159,19 +86,6 @@ function 计算变更(
   return { 上传, 删除 }
 }
 
-async function 请求确认(上传数量: number, 删除数量: number): Promise<boolean> {
-  if (process.argv.includes('--yes') === true || process.argv.includes('-y') === true) return true
-  if (process.stdin.isTTY !== true) throw new Error('OSS 同步确认需要交互式终端，或明确传入 --yes')
-  let 终端 = readline.createInterface({ input: process.stdin, output: process.stdout })
-  try {
-    let 回答 = await 终端.question(`将上传或更新 ${上传数量} 个文件，并删除 ${删除数量} 个云端文件。继续？(Y/n): `)
-    let 标准回答 = 回答.trim().toLowerCase()
-    return 标准回答 === '' || 标准回答 === 'y' || 标准回答 === 'yes'
-  } finally {
-    终端.close()
-  }
-}
-
 async function 执行上传(客户端: OSS, 任务列表: 上传任务[]): Promise<void> {
   let 当前索引 = 0
   let 运行任务 = async (): Promise<void> => {
@@ -179,12 +93,11 @@ async function 执行上传(客户端: OSS, 任务列表: 上传任务[]): Promi
       let 任务 = 任务列表[当前索引]
       当前索引 = 当前索引 + 1
       if (任务 === undefined) continue
-      let 扩展名 = path.extname(任务.本地绝对路径).toLowerCase()
-      let 是否需要每次验证 = 扩展名 === '.html' || path.basename(任务.本地绝对路径) === 'sw.js'
+      let 是否包含内容哈希 = /\.[a-f0-9]{8}\./u.test(path.basename(任务.本地绝对路径))
       console.log(`[上传] ${任务.云端键}`)
       await 客户端.put(任务.云端键, 任务.本地绝对路径, {
         headers: {
-          'cache-control': 是否需要每次验证 === true ? 'no-cache' : 'public, max-age=31536000, immutable',
+          'cache-control': 是否包含内容哈希 === true ? 'public, max-age=31536000, immutable' : 'no-cache',
           'content-type': 获取MIME类型(任务.本地绝对路径),
         },
       })
@@ -204,41 +117,72 @@ async function 执行删除(客户端: OSS, 删除列表: string[]): Promise<voi
 }
 
 async function 执行同步(): Promise<void> {
-  let 仅构建参数 = process.argv.find((参数) => 参数.startsWith('--build-only='))
-  if (仅构建参数 !== undefined) {
-    let 云端目标目录 = 标准化目标目录(目标目录校验器.parse(仅构建参数.slice('--build-only='.length)))
-    构建纯前端应用(云端目标目录)
-    console.log('纯前端 OSS 子目录构建完成。')
+  let 目标 = 获取平台配置('oss', 读取网站配置())
+  本地同步目录 = 目标.产物目录
+  let 参数 = 校验发布参数()
+  if (目标.启用 === false) throw new 网站发布错误('OSS 网站发布未启用')
+  if (参数.仅构建 === true) {
+    await 构建网站(目标.公共路径, 本地同步目录)
     return
   }
-  let 配置 = 读取配置()
-  let 云端目标目录 = 标准化目标目录(配置.云端目标目录)
-  构建纯前端应用(云端目标目录)
+  let 配置 = 配置校验器.parse(
+    dotenv.parse(读取环境文件明文(网站项目根目录, path.join(网站项目根目录, '.env/.env.oss-aliyun'))),
+  )
+  let 云端目标目录 = 配置.OSS_PREFIX
+  if (`/${云端目标目录}` !== 目标.公共路径) throw new 网站发布错误('OSS_PREFIX 与 OSS_PUBLIC_PATH 必须一致')
+  if (云端目标目录 === '' && 参数.删除 === true) throw new 网站发布错误('Bucket 根站点禁止批量删除')
+  if (参数.仅上传 === false) await 构建网站(目标.公共路径, 本地同步目录)
+  验证网站产物(目标.公共路径, 本地同步目录)
+  let 本地文件 = 获取网站文件(本地同步目录)
+  let 允许目录 = new Set(配置.OSS_ROOT_ALLOWED_DIRECTORIES.split(',').filter((值): boolean => 值 !== ''))
+  if (云端目标目录 === '') {
+    for (let 文件 of 本地文件) {
+      let 相对路径 = path.relative(本地同步目录, 文件).replaceAll('\\', '/')
+      let 一级目录 = 相对路径.split('/')[0]
+      if (相对路径.includes('/') === true && (一级目录 === undefined || 允许目录.has(一级目录) === false))
+        throw new 网站发布错误('根站点产物包含未授权目录，请检查 OSS_ROOT_ALLOWED_DIRECTORIES')
+    }
+  }
   let 客户端 = new OSS({
-    region: 配置.region,
-    accessKeyId: 配置.accessKeyId,
-    accessKeySecret: 配置.accessKeySecret,
-    bucket: 配置.bucket,
+    region: 配置.OSS_REGION,
+    accessKeyId: 配置.OSS_ACCESS_KEY_ID,
+    accessKeySecret: 配置.OSS_ACCESS_KEY_SECRET,
+    bucket: 配置.OSS_BUCKET,
   })
-  let 本地文件 = 递归获取文件(本地同步目录)
-  let 云端对象 = await 获取云端对象(客户端, 云端目标目录)
-  let 变更 = 计算变更(本地文件, 云端对象, 云端目标目录)
-  console.log(`本地 ${本地文件.length} 个文件，待上传 ${变更.上传.length} 个，待删除 ${变更.删除.length} 个。`)
-  if (变更.上传.length === 0 && 变更.删除.length === 0) {
-    console.log('云端已经是最新状态。')
+  let 云端对象: OSS.ObjectMeta[] = []
+  let 变更: { 上传: 上传任务[]; 删除: string[] }
+  if (云端目标目录 === '') {
+    let 上传: 上传任务[] = []
+    for (let 文件 of 本地文件) {
+      let 键 = path.relative(本地同步目录, 文件).replaceAll('\\', '/')
+      try {
+        let 结果 = await 客户端.head(键)
+        let etag = z.object({ etag: z.string() }).parse(结果.res.headers).etag
+        if (etag.replaceAll('"', '').toLowerCase() !== 计算MD5(文件)) 上传.push({ 本地绝对路径: 文件, 云端键: 键 })
+      } catch (错误: unknown) {
+        let 不存在 = z.object({ status: z.literal(404) }).safeParse(错误)
+        if (不存在.success === false) throw new 网站发布错误('读取 OSS 根站点文件失败，请检查权限和网络')
+        上传.push({ 本地绝对路径: 文件, 云端键: 键 })
+      }
+    }
+    变更 = { 上传, 删除: [] }
+  } else {
+    云端对象 = await 获取云端对象(客户端, 云端目标目录)
+    变更 = 计算变更(本地文件, 云端对象, 云端目标目录)
+  }
+  console.log(`待上传 ${变更.上传.length} 个文件，可清理 ${变更.删除.length} 个旧文件。`)
+  for (let 项 of 变更.上传) console.log(`[待上传] ${项.云端键}`)
+  for (let 键 of 变更.删除) console.log(`[旧文件] ${键}`)
+  if (参数.确认 === false) {
+    console.log('确认后添加 --yes 执行上传。')
     return
   }
-  for (let 云端键 of 变更.删除) console.log(`[待删除] ${云端键}`)
-  if ((await 请求确认(变更.上传.length, 变更.删除.length)) === false) {
-    console.log('已取消同步。')
-    return
-  }
-  await 执行上传(客户端, 变更.上传)
-  await 执行删除(客户端, 变更.删除)
+  let 页面任务 = 变更.上传.filter((项): boolean => path.extname(项.本地绝对路径).toLowerCase() === '.html')
+  let 资源任务 = 变更.上传.filter((项): boolean => path.extname(项.本地绝对路径).toLowerCase() !== '.html')
+  await 执行上传(客户端, 资源任务)
+  await 执行上传(客户端, 页面任务)
+  if (参数.删除 === true) await 执行删除(客户端, 变更.删除)
   console.log('阿里云 OSS 同步完成。')
 }
 
-void 执行同步().catch((错误: unknown): void => {
-  console.error('阿里云 OSS 同步失败:', 错误)
-  process.exitCode = 1
-})
+void 执行同步().catch(报告网站发布错误)

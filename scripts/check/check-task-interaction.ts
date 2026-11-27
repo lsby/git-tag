@@ -14,7 +14,6 @@ let 允许规则表 = new Map<string, ReadonlySet<string>>([
   ['scripts/git-hooks/check-staged-files.ts', new Set(['TASK_INTERACTION_002'])],
   ['scripts/public/release-docker-local.ts', new Set(['TASK_INTERACTION_001'])],
   ['scripts/public/release-docker-remote.ts', new Set(['TASK_INTERACTION_001'])],
-  ['scripts/public/release-oss-aliyun.ts', new Set(['TASK_INTERACTION_002'])],
   ['scripts/setup/github-config-key.ts', new Set(['TASK_INTERACTION_001'])],
   ['scripts/setup/init-ports.ts', new Set(['TASK_INTERACTION_001'])],
   ['scripts/setup/preinstall.mjs', new Set(['TASK_INTERACTION_002'])],
@@ -68,13 +67,7 @@ function 检查文件(文件: string): 违规项[] {
     if (内容 === undefined) throw new Error(`读取 ${相对路径} 第 ${String(行号 + 1)} 行失败`)
     for (let 规则 of 规则组) {
       let 是任务准备器 = 相对路径.startsWith('scripts/task/prepare/')
-      let 是OSS同步确认 =
-        相对路径 === 'scripts/public/release-oss-aliyun.ts' &&
-        规则.编号 === 'TASK_INTERACTION_002' &&
-        内容.includes('终端.question(`将上传或更新')
-      let 是允许项 =
-        允许规则表.get(相对路径)?.has(规则.编号) === true &&
-        (相对路径 !== 'scripts/public/release-oss-aliyun.ts' || 是OSS同步确认 === true)
+      let 是允许项 = 允许规则表.get(相对路径)?.has(规则.编号) === true
       let 是准备器允许的交互 =
         是任务准备器 === true && ['TASK_INTERACTION_001', 'TASK_INTERACTION_003'].includes(规则.编号)
       if (规则.匹配.test(内容) === true && 是允许项 === true) 允许命中组.add(`${相对路径}:${规则.编号}`)
