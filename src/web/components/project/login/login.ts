@@ -163,14 +163,14 @@ export class 登录组件 extends 组件基类<发出事件类型, 监听事件�
   }
 
   private 获得安全重定向(): string {
-    let 目标 = new URLSearchParams(window.location.search).get('redirect') ?? '/app.html'
+    let 目标 = new URLSearchParams(window.location.search).get('redirect') ?? './app.html'
     try {
-      let url = new URL(目标, window.location.origin)
-      if (url.origin !== window.location.origin) return '/app.html'
-      if (url.pathname === '/') return `/app.html${url.search}${url.hash}`
+      let url = new URL(目标, window.location.href)
+      if (url.origin !== window.location.origin) return './app.html'
+      if (url.pathname === '/') return `${new URL('./app.html', window.location.href).pathname}${url.search}${url.hash}`
       return `${url.pathname}${url.search}${url.hash}`
     } catch {
-      return '/app.html'
+      return './app.html'
     }
   }
 
