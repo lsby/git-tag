@@ -18,6 +18,10 @@ jobs:
   release-electron:
     runs-on: windows-latest
     steps:
+      - name: 保持仓库原始换行
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
@@ -38,13 +42,8 @@ jobs:
           if ($encrypted -and -not $env:PROJECT_CONFIG_KEY_FILE) { throw "加密环境文件缺少仓库 Secret PROJECT_CONFIG_KEY_FILE" }
           if ($env:PROJECT_CONFIG_KEY_FILE) { Set-Content -Path .project-config.key -Value $env:PROJECT_CONFIG_KEY_FILE }
 
-      # Windows 下使用 hoisted 布局，避免 Electron/Parcel 的深层 pnpm 路径问题。
-      - name: 配置依赖布局
-        shell: pwsh
-        run: pnpm config set node-linker hoisted
-
       - name: 安装依赖
-        run: pnpm install --frozen-lockfile --package-import-method=copy
+        run: pnpm install --frozen-lockfile --config.node-linker=isolated --package-import-method=copy
 
       - name: 准备 Electron 数据库
         shell: pwsh
